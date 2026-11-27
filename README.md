@@ -1,6 +1,6 @@
 # Order Processing Microservices
 
-[![CI](https://github.com/besko2002/projects/actions/workflows/order-processing-microservices.yml/badge.svg)](https://github.com/besko2002/projects/actions/workflows/order-processing-microservices.yml)
+[![CI](https://github.com/besko2002/order-processing-microservices/actions/workflows/ci.yml/badge.svg)](https://github.com/besko2002/order-processing-microservices/actions/workflows/ci.yml)
 
 An event-driven e-commerce order flow built as **six Spring Boot microservices** that talk through
 **Kafka**. An order is placed, stock is reserved, payment is taken and the customer is notified —
@@ -11,6 +11,10 @@ Transactional Outbox, idempotent consumers, Dead Letter Topics, database-per-ser
 gateway with JWT and rate limiting, circuit breakers, and end-to-end correlation ids.**
 
 ## Architecture
+
+This project exercises independent service deployment and asynchronous failure recovery. A small
+order application owned by one team can start with a modular monolith and split services when a
+specific scaling, deployment, or ownership requirement makes that worthwhile.
 
 ```
                  Client (JWT)
@@ -41,7 +45,7 @@ gateway with JWT and rate limiting, circuit breakers, and end-to-end correlation
 | `auth-service` | 8081 | Register / login, issues RS256 JWTs, publishes the JWKS |
 | `order-service` | 8082 | Orders, idempotent checkout, **Saga orchestrator**, timeout sweeper, tracked refunds |
 | `inventory-service` | 8083 | Product catalogue, stock reservations (all-or-nothing, no overselling), durable release intents, operator reconciliation |
-| `payment-service` | 8084 | **Simulated** payment provider: authorize, decline, refund |
+| `payment-service` | 8084 | Stripe test mode or explicit simulated payment provider: authorize, decline, refund |
 | `notification-service` | 8085 | Emails the customer when an order is confirmed / cancelled / rejected |
 | `common-events` | – | Event & command records, topic names, header names |
 | `service-support` | – | Shared auto-configuration: security, errors, correlation id, outbox, idempotency, DLT, Swagger |
@@ -53,7 +57,7 @@ POST /api/orders ─► order PENDING ─► OrderCreated ─► inventory reser
                                                       │   (refuses if a release for this order
                                                       │    was already recorded → StockRejected)
                                                       ├─ StockRejected ─► order REJECTED
-                                                      └─ StockReserved ─► ProcessPayment ─► payment (simulated)
+                                                      └─ StockReserved ─► ProcessPayment ─► payment (Stripe test mode or simulation)
                                                                            ├─ PaymentCompleted ─► CONFIRMED + CommitStock
                                                                            └─ PaymentFailed ─► ReleaseStock ─► CANCELLED
 POST /api/orders/{id}/cancel (in flight) ─► ReleaseStock + CANCELLED, refund only if payment_id is known
@@ -216,24 +220,25 @@ compose network by service name and never need the host interface. Both workflow
 unchanged; only the host's own access is affected, and it still goes through `localhost`. Before
 putting this anywhere on a network, read [Before deploying on a network](#before-deploying-on-a-network).
 
-## What is simulated
+## Demo integrations
 
-Two integrations here are simulations, and the API says so in every response:
-
-- **Payments.** `payment-service` has no acquirer behind it. A "charge" only writes a row in its own
-  `payments` table and a "refund" only flips that row; provider references start with `SIM-` and
-  every payment response carries `"simulated": true`. No money moves, no card details exist, and
-  none of this is correct for real payments.
-- **E-mail.** `notification-service` hands the message to a local SMTP sink (MailHog in
-  development). The recipient is a synthetic address built from the customer id
-  (`<customerId>@customers.orders.local`) — never a real inbox — and every notification response
-  carries `"simulated": true`. `status: SENT` means the sink accepted the message, not that
-  anybody received it.
-
-There are no real customers, no real orders and no real payment account in this project. The demo
-catalog is fictional (`DEMO-*` products) and lives in a local database.
+- **Payments.** Configure Stripe test credentials and its webhook secret to exercise the hosted
+  checkout flow. For offline demos, explicitly set `PAYMENT_PROVIDER=simulated`. Simulated references
+  start with `SIM-` and responses include `"simulated": true`. Both modes use fictional orders.
+- **E-mail.** The notification service sends to a local SMTP sink such as MailHog. It uses a
+  synthetic address derived from the customer ID, and `SENT` means the sink accepted the message.
 
 ## Try the flow
+
+These examples use the offline payment provider. Start or recreate the payment service with
+`PAYMENT_PROVIDER=simulated` before placing an order:
+
+```bash
+PAYMENT_PROVIDER=simulated docker compose --profile app up -d --build --wait
+```
+
+If you run the services on the host, set `PAYMENT_PROVIDER=simulated` on the
+`payment-service` command instead.
 
 The demo catalog is seeded with fictional products (`INVENTORY_SEED_DEMO=true`, the default under
 docker compose). Pick the ids you need from the catalogue:
@@ -476,12 +481,8 @@ circuit breaker. Two suites exist for the regression corners fixed here:
 
 ## Known limitations
 
-- **Payments are simulated, and nothing pretends otherwise.** No real provider is contacted:
-  `payment-service` runs a deterministic simulated gateway (declines above
-  `PAYMENT_DECLINE_ABOVE`, optional failure rate). Every provider reference it hands out starts
-  with `SIM-` ("simulated provider") and its ledger — rows flipping `AUTHORIZED` → `REFUNDED` in
-  payment-service's own database — is the whole "bank". A real integration would need provider-side
-  webhooks, a secure key store and PCI scope, and is out of scope here.
+- **Payments are for demos.** Stripe runs in test mode, and the simulated provider is available for
+  offline workflows. The examples below the setup section can be run with the simulated provider.
 - **E-mail delivery is demo-only.** Event payloads carry the customer id but never a trustworthy
   address (an arbitrary "To" address taken from a payload would be a spoofable identity), so every
   mail goes to the synthetic recipient `<customerId>@NOTIFICATION_RECIPIENT_DOMAIN`

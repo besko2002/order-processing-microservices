@@ -4,6 +4,7 @@ target/
 .idea/
 .vscode/
 .env
+.env.staging
 *.log
 secrets/
 *.pem

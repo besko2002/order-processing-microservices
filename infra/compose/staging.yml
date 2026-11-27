@@ -1,0 +1,42 @@
+# Test-mode staging. Only the gateway is reachable from the host.
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set a staging database administrator password}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set an auth database password}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?set an order database password}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?set an inventory database password}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?set a payment database password}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set a notification database password}
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set a staging Redis password}
+    ports: !reset []
+  mailhog:
+    ports: !reset []
+  auth-service:
+    environment:
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:?set a staging administrator password}
+      AUTH_JWT_PRIVATE_KEY: ${AUTH_JWT_PRIVATE_KEY:?set a persistent RSA private key}
+      AUTH_JWT_PUBLIC_KEY: ${AUTH_JWT_PUBLIC_KEY:?set the matching RSA public key}
+    ports: !reset []
+  inventory-service:
+    ports: !reset []
+  order-service:
+    ports: !reset []
+  payment-service:
+    ports: !reset []
+  notification-service:
+    ports: !reset []
+  api-gateway:
+    ports: !override
+      - "127.0.0.1:${ORDER_STAGING_PORT:-8080}:8080"
+  jaeger:
+    ports: !reset []
+  prometheus:
+    ports: !reset []
+  grafana:
+    ports: !reset []

@@ -1,9 +1,10 @@
-name: CI
+name: order-processing-microservices
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,6 +18,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-dependency-path: '**/pom.xml'
 
       # Testcontainers starts PostgreSQL, Kafka and Redis through the runner's Docker daemon.
       - name: Build and run all tests
@@ -27,3 +29,33 @@ jobs:
         run: |
           for f in */target/surefire-reports/*.txt; do grep -h "Tests run" "$f"; done | \
             awk -F'[ ,]+' '{t+=$3; f+=$5; e+=$7} END {print "Tests: "t", failures: "f", errors: "e}'
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: storefront
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: storefront/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test -- --run
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low

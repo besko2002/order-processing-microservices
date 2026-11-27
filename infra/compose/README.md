@@ -78,3 +78,22 @@ docker compose -f docker-compose.yml -f infra/compose/runtime-memory-preservatio
 
 The trial file is retained as an INACTIVE experiment for a separately approved future trial; it
 must not be included in any composition unless explicitly approved again.
+
+### Gateway-only test staging
+
+Run this from the project root on a separate host or Docker context. Use a fresh
+database volume and an env file with the PostgreSQL administrator and all five
+per-service passwords, a Redis password, an administrator password, and
+persistent RSA signing keys. The staging override publishes the gateway on
+loopback and removes host ports from the databases, broker, Redis, mail catcher,
+and backend services. Front it with a TLS proxy if staging needs remote access.
+
+```sh
+docker compose --env-file .env.staging -f docker-compose.yml \
+  -f infra/compose/staging.yml --profile app up -d --build --wait
+```
+
+Use simulated payments or a Stripe test account. Verify successful checkout,
+payment failure and stock release, duplicate checkout requests, and delivery to
+the internal mail catcher. Public checkout still requires a live payment design
+and a verified customer-address source for real email delivery.

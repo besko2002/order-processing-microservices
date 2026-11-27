@@ -33,6 +33,7 @@ build/
 
 # --- local config & runtime ---
 .env
+.env.staging
 *.log
 logs/
 secrets/
