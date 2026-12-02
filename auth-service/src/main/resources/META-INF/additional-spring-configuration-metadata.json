@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "auth.internal.token",
+      "type": "java.lang.String",
+      "description": "Shared secret notification-service presents to read a customer's e-mail address; empty disables the endpoint."
+    }
+  ]
+}

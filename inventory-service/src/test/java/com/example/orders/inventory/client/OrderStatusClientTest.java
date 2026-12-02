@@ -170,9 +170,8 @@ class OrderStatusClientTest {
 
     @Test
     void aRedirectIsNeverFollowedSoTheTokenCannotTravelElsewhere() throws Exception {
-        MockWebServer elsewhere = new MockWebServer();
-        elsewhere.start();
-        try {
+        try (MockWebServer elsewhere = new MockWebServer()) {
+            elsewhere.start();
             elsewhere.enqueue(json(200, order(orderId, "CANCELLED")));
             server.enqueue(new MockResponse().setResponseCode(302)
                     .setHeader("Location", elsewhere.url("/api/orders/" + orderId).toString()));
@@ -182,9 +181,6 @@ class OrderStatusClientTest {
 
             assertThat(server.getRequestCount()).isEqualTo(1);
             assertThat(elsewhere.getRequestCount()).isZero();
-        }
-        finally {
-            elsewhere.shutdown();
         }
     }
 

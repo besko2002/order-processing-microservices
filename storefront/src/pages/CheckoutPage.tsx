@@ -250,7 +250,8 @@ export function CheckoutPage() {
         setChooseReason('empty-cart');
         setPhase('choose');
       } else {
-        setPhase('empty');
+        // A confirmed order clears the cart, which re-runs this effect: keep the confirmation.
+        setPhase((current) => (current === 'confirmed' ? current : 'empty'));
       }
       return () => {
         signal.cancelled = true;

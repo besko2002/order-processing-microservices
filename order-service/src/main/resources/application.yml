@@ -5,7 +5,8 @@ spring:
   application:
     name: order-service
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${ORDER_DB_NAME:order_db}
+    # POSTGRES_SSL_MODE: prefer (default, local) / require or verify-full for a managed database.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${ORDER_DB_NAME:order_db}?sslmode=${POSTGRES_SSL_MODE:prefer}
     username: ${ORDER_DB_USER:order_user}
     password: ${ORDER_DB_PASSWORD:order_local_dev_only}
     hikari:
@@ -27,6 +28,15 @@ spring:
     baseline-on-migrate: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    # Managed Kafka (Confluent Cloud, Amazon MSK with SCRAM, Aiven, ...): SASL_SSL plus a mechanism
+    # and JAAS line, e.g. KAFKA_SECURITY_PROTOCOL=SASL_SSL, KAFKA_SASL_MECHANISM=SCRAM-SHA-512,
+    # KAFKA_SASL_JAAS_CONFIG=org.apache.kafka.common.security.scram.ScramLoginModule required
+    # username="..." password="...";  Local development stays PLAINTEXT.
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+    properties:
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: ${KAFKA_SASL_JAAS_CONFIG:}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -176,3 +186,10 @@ logging:
     # Spring Boot splices this into the default console pattern, so every log line carries the
     # correlation id the gateway generated (service-support puts it in the MDC).
     correlation: "[${spring.application.name:order-service},%X{correlationId:-},%X{traceId:-}] "
+
+# PRODUCTION_MODE=true makes the service refuse to start while any local-development default is
+# still in effect (production-guard module; the full list is in docs/PRODUCTION.md).
+app:
+  production-mode: ${PRODUCTION_MODE:false}
+  # Whole stack on one machine, data stores on its private network (docs/DEPLOY-FREE.md).
+  single-host: ${PRODUCTION_SINGLE_HOST:false}

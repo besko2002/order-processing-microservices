@@ -1,0 +1,19 @@
+# Public entry point of the single-host deployment (docs/DEPLOY-FREE.md).
+# Caddy obtains and renews a free Let's Encrypt certificate for SITE_ADDRESS by itself and
+# redirects plain HTTP to HTTPS. Everything goes to the storefront nginx, which serves the web app
+# and forwards /api (including the Stripe webhook) to the gateway.
+#
+# Proxy chain seen by the gateway: Caddy -> storefront nginx -> gateway, so
+# GATEWAY_TRUSTED_PROXY_HOPS=2. Caddy replaces any client-sent X-Forwarded-For with the real client
+# address, and nginx appends Caddy's, so the gateway's 2nd entry from the right is the visitor.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy storefront:8080
+}

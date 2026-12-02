@@ -6,6 +6,8 @@ package com.example.orders.support.error;
  */
 public class BadRequestException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * @param message safe-to-expose detail explaining what is wrong with the request
      */

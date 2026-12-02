@@ -12,6 +12,8 @@ import com.example.orders.support.error.ServiceUnavailableException;
  */
 public class InventoryUnavailableException extends ServiceUnavailableException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * @param message safe-to-expose detail
      */

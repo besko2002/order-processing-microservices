@@ -16,6 +16,7 @@ import org.testcontainers.utility.DockerImageName;
 @Testcontainers
 class AuthServiceApplicationTests {
 
+    @SuppressWarnings("resource") // closed by the Testcontainers JUnit extension / Ryuk
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES =

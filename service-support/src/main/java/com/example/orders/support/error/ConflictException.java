@@ -7,6 +7,8 @@ package com.example.orders.support.error;
  */
 public class ConflictException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * @param message safe-to-expose detail explaining what the request collided with
      */

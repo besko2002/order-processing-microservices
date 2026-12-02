@@ -60,6 +60,8 @@ class StockReservationConcurrencyTest extends InventoryIntegrationTest {
                     }
                     case ALREADY_RESERVED -> throw new AssertionError(
                             "Distinct orders must never be treated as duplicates");
+                    case ALREADY_RELEASED -> throw new AssertionError(
+                            "A fresh order has no release recorded against it");
                 }
             }
 

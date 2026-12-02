@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "inventory.seed-demo",
+      "type": "java.lang.Boolean",
+      "description": "Insert a handful of demo products at startup (idempotent, matched by SKU).",
+      "defaultValue": false
+    },
+    {
+      "name": "inventory.reservation.max-attempts",
+      "type": "java.lang.Integer",
+      "description": "Attempts per reservation before an optimistic-locking conflict is given up on.",
+      "defaultValue": 3
+    }
+  ]
+}

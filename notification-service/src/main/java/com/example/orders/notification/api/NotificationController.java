@@ -2,6 +2,7 @@ package com.example.orders.notification.api;
 
 import com.example.orders.notification.domain.Notification;
 import com.example.orders.notification.domain.NotificationRepository;
+import com.example.orders.notification.service.NotificationProperties;
 import com.example.orders.support.security.CurrentUser;
 import java.time.Instant;
 import java.util.List;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 class NotificationController {
 
     private final NotificationRepository repository;
+    private final NotificationProperties properties;
 
-    NotificationController(NotificationRepository repository) {
+    NotificationController(NotificationRepository repository, NotificationProperties properties) {
         this.repository = repository;
+        this.properties = properties;
     }
 
     @GetMapping("/me")
@@ -30,24 +33,23 @@ class NotificationController {
         int safeSize = Math.min(Math.max(size, 1), 100);
         Page<Notification> result = repository.findByCustomerIdOrderByCreatedAtDesc(
                 CurrentUser.requireId(), PageRequest.of(Math.max(page, 0), safeSize));
-        return new PageResponse(result.map(NotificationResponse::from).getContent(), result.getNumber(),
+        return new PageResponse(result.map(n -> NotificationResponse.from(n, properties.isSynthetic(n.getRecipient()))).getContent(), result.getNumber(),
                 result.getSize(), result.getTotalElements(), result.getTotalPages(), result.isLast());
     }
 
     /**
      * One stored notification.
      *
-     * <p>{@code simulated} is always {@code true}: the mail is handed to a local SMTP sink
-     * (MailHog in development), never to a real inbox. {@code status} says whether the sink
-     * accepted it — it does not say that anybody received it. Both are in the response on purpose,
-     * so a captured response cannot be read as proof of a delivered email.
+     * <p>{@code simulated} is {@code true} for a made-up synthetic recipient (development, MailHog)
+     * and {@code false} for the customer's real address. {@code status} says whether the SMTP
+     * server accepted the mail — it does not say that anybody received it.
      */
     record NotificationResponse(UUID id, UUID orderId, String type, String channel, String recipient,
                                 String subject, String body, String status, boolean simulated,
                                 Instant createdAt) {
-        static NotificationResponse from(Notification n) {
+        static NotificationResponse from(Notification n, boolean simulated) {
             return new NotificationResponse(n.getId(), n.getOrderId(), n.getType().name(), n.getChannel().name(),
-                    n.getRecipient(), n.getSubject(), n.getBody(), n.getStatus().name(), true, n.getCreatedAt());
+                    n.getRecipient(), n.getSubject(), n.getBody(), n.getStatus().name(), simulated, n.getCreatedAt());
         }
     }
 

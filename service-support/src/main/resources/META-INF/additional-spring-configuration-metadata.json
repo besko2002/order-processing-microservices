@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "outbox.scheduler-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether the outbox relay and cleanup run on a schedule.",
+      "defaultValue": true
+    },
+    {
+      "name": "idempotency.scheduler-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether processed-event cleanup runs on a schedule.",
+      "defaultValue": true
+    }
+  ]
+}

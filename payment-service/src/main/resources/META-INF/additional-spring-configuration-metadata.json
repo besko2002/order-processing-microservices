@@ -1,0 +1,57 @@
+{
+  "properties": [
+    {
+      "name": "payments.max-attempts",
+      "type": "java.lang.Integer",
+      "description": "Attempts per command before an optimistic-locking conflict is given up on.",
+      "defaultValue": 3
+    },
+    {
+      "name": "payments.provider",
+      "type": "java.lang.String",
+      "description": "Payment provider: 'stripe', 'simulated', or empty to choose from the configured key."
+    },
+    {
+      "name": "payments.live-mode",
+      "type": "java.lang.Boolean",
+      "description": "Charge real cards (sk_live_ keys only). False is Stripe test mode.",
+      "defaultValue": false
+    },
+    {
+      "name": "payments.secret-key",
+      "type": "java.lang.String",
+      "description": "Stripe secret key (sk_test_... or sk_live_... matching live-mode)."
+    },
+    {
+      "name": "payments.webhook-secret",
+      "type": "java.lang.String",
+      "description": "Signing secret (whsec_...) of this service's Stripe webhook endpoint."
+    },
+    {
+      "name": "payments.storefront-base-url",
+      "type": "java.lang.String",
+      "description": "Public storefront address the hosted checkout returns to."
+    },
+    {
+      "name": "payments.checkout-ttl",
+      "type": "java.time.Duration",
+      "description": "How long a hosted checkout stays payable."
+    },
+    {
+      "name": "payments.decline-above",
+      "type": "java.math.BigDecimal",
+      "description": "Simulated provider: amounts above this are declined."
+    },
+    {
+      "name": "payments.failure-rate",
+      "type": "java.lang.Double",
+      "description": "Simulated provider: share of charges that fail (0..1)."
+    },
+    {
+      "name": "payments.currency",
+      "type": "java.lang.String",
+      "description": "ISO currency of Stripe charges, e.g. EUR or USD.",
+      "defaultValue": "EUR"
+    }
+  ]
+}

@@ -5,7 +5,8 @@ spring:
   application:
     name: auth-service
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${AUTH_DB_NAME:auth_db}
+    # POSTGRES_SSL_MODE: prefer (default, local) / require or verify-full for a managed database.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${AUTH_DB_NAME:auth_db}?sslmode=${POSTGRES_SSL_MODE:prefer}
     username: ${AUTH_DB_USER:auth_user}
     password: ${AUTH_DB_PASSWORD:auth_local_dev_only}
     hikari:
@@ -38,6 +39,11 @@ auth:
     email: ${AUTH_ADMIN_EMAIL:admin@orders.local}
     password: ${AUTH_ADMIN_PASSWORD:Admin@LocalDevOnly}
     name: ${AUTH_ADMIN_NAME:Platform Admin}
+  internal:
+    # Shared secret notification-service presents to read a customer's e-mail address
+    # (GET /internal/users/{id}/contact). Empty = endpoint disabled. At least 32 characters,
+    # e.g. `openssl rand -hex 32`; the same value goes into notification-service.
+    token: ${AUTH_INTERNAL_TOKEN:}
 
 management:
   tracing:
@@ -70,3 +76,10 @@ logging:
   level:
     root: ${LOG_LEVEL_ROOT:INFO}
     com.example.orders: ${LOG_LEVEL_APP:INFO}
+
+# PRODUCTION_MODE=true makes the service refuse to start while any local-development default is
+# still in effect (production-guard module; the full list is in docs/PRODUCTION.md).
+app:
+  production-mode: ${PRODUCTION_MODE:false}
+  # Whole stack on one machine, data stores on its private network (docs/DEPLOY-FREE.md).
+  single-host: ${PRODUCTION_SINGLE_HOST:false}

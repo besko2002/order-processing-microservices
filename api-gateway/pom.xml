@@ -15,6 +15,17 @@
     <description>Single entry point routing to the five services (reactive Spring Cloud Gateway)</description>
 
     <dependencies>
+        <!-- Generates configuration metadata so IDEs know every custom application.yml property. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- Refuses to start with PRODUCTION_MODE=true while a local-development default is in effect. -->
+        <dependency>
+            <groupId>com.example.orders</groupId>
+            <artifactId>production-guard</artifactId>
+        </dependency>
         <!-- Reactive (WebFlux) gateway: spring-boot-starter-web must NOT be on this classpath.
              Since Spring Cloud 2025.0 the plain spring-cloud-starter-gateway is a deprecated
              alias that prints a deprecation banner at startup; the server-webflux starter is

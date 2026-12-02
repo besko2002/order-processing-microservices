@@ -48,11 +48,14 @@ public class StripeWebhookVerifier {
     private static final Logger log = LoggerFactory.getLogger(StripeWebhookVerifier.class);
 
     private final String webhookSecret;
+    private final boolean liveMode;
     private final ObjectMapper objectMapper;
 
     StripeWebhookVerifier(@Value("${payments.webhook-secret:}") String webhookSecret,
+            @Value("${payments.live-mode:false}") boolean liveMode,
             ObjectMapper objectMapper) {
         this.webhookSecret = webhookSecret;
+        this.liveMode = liveMode;
         this.objectMapper = objectMapper;
     }
 
@@ -175,6 +178,16 @@ public class StripeWebhookVerifier {
         String type = text(root, "type");
         if (id == null || type == null) {
             throw new BadRequestException("Unreadable Stripe webhook payload: no event id or type");
+        }
+        // Test and live endpoints have different signing secrets, so a mismatch should already
+        // have failed above; this is the second lock. A test-mode event must never confirm a
+        // real order, and a live one must never land in a test deployment.
+        JsonNode livemode = root.path("livemode");
+        if (livemode.isBoolean() && livemode.booleanValue() != liveMode) {
+            log.warn("Rejecting Stripe event {}: livemode={} but this service runs in {} mode",
+                    id, livemode.booleanValue(), liveMode ? "live" : "test");
+            throw new BadRequestException("Stripe event mode does not match this deployment ("
+                    + (liveMode ? "live" : "test") + " mode)");
         }
 
         JsonNode object = root.path("data").path("object");

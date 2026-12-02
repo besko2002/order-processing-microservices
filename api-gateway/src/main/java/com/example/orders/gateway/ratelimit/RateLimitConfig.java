@@ -2,6 +2,7 @@ package com.example.orders.gateway.ratelimit;
 
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
@@ -23,9 +24,14 @@ import org.springframework.data.redis.core.script.RedisScript;
 @Configuration(proxyBeanMethods = false)
 class RateLimitConfig {
 
+    /**
+     * @param trustedProxyHops how many of your own proxies sit in front of the gateway; see
+     *                         {@link UserOrIpKeyResolver}
+     */
     @Bean
-    KeyResolver userOrIpKeyResolver() {
-        return new UserOrIpKeyResolver();
+    KeyResolver userOrIpKeyResolver(
+            @Value("${gateway.rate-limit.trusted-proxy-hops:0}") int trustedProxyHops) {
+        return new UserOrIpKeyResolver(trustedProxyHops);
     }
 
     /**

@@ -5,9 +5,13 @@ target/
 .vscode/
 .env
 .env.staging
+.env.production
 *.log
 secrets/
 *.pem
 *.key
 .DS_Store
 e2e-logs/
+# The storefront has its own image (storefront/Dockerfile); the Java build never needs it.
+storefront/
+docs/

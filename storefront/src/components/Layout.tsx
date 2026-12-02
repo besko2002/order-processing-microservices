@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { paymentsAreLive } from '../lib/paymentMode';
 import { useAuth } from '../state/auth';
 import { useCart } from '../state/cart';
 
@@ -56,8 +57,9 @@ export function Layout() {
       </main>
       <footer className="site-footer">
         <div className="container">
-          Outline Store is a portfolio demonstration. Payments run against Stripe test mode only —
-          no real money moves.
+          {paymentsAreLive()
+            ? 'Payments are processed securely by Stripe. Card details never reach our servers.'
+            : 'Outline Store is a portfolio demonstration. Payments run against Stripe test mode only — no real money moves.'}
         </div>
       </footer>
     </>

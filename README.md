@@ -10,6 +10,31 @@ Built to practise the patterns real distributed systems need: **Saga with compen
 Transactional Outbox, idempotent consumers, Dead Letter Topics, database-per-service, an API
 gateway with JWT and rate limiting, circuit breakers, and end-to-end correlation ids.**
 
+It comes with a **React + TypeScript storefront** (catalog, cart, checkout with Stripe test mode,
+order history with the live saga timeline), **463 backend tests** against real PostgreSQL and
+Kafka (Testcontainers) and **98 frontend tests**, all run in CI.
+
+| Catalog | Cart | Confirmed order with saga timeline |
+|---|---|---|
+| ![Catalog](docs/screenshots/storefront-catalog.png) | ![Cart](docs/screenshots/storefront-cart.png) | ![Order](docs/screenshots/storefront-order-confirmed.png) |
+
+## Quick start
+
+Requirements: Docker, Node.js 22 (and JDK 21 only to run the tests).
+
+```bash
+# 1. All services, Postgres, Kafka and Redis (demo products included; payments simulated)
+PAYMENT_PROVIDER=simulated docker compose --profile app up -d --build --wait
+
+# 2. The storefront
+cd storefront && npm ci && npm run dev
+```
+
+Open <http://localhost:5179>, register, add something to the cart and check out: the order goes
+through the saga (stock reserved → payment → confirmed) and its timeline shows every event. For
+real Stripe test-mode checkout see [Payments and e-mail](#payments-and-e-mail); to put it online
+for free see [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md).
+
 ## Architecture
 
 This project exercises independent service deployment and asynchronous failure recovery. A small
@@ -172,6 +197,8 @@ Java 21 · Spring Boot 3.5 · Spring Cloud Gateway 2025.0 · Spring Kafka (Kafka
 Spring Data JPA · PostgreSQL 16 · Micrometer · OpenTelemetry · Prometheus · Grafana · Jaeger · Flyway · Redis · Spring Security OAuth2 Resource Server (RS256 /
 JWKS) · Resilience4j · springdoc-openapi · Testcontainers · Docker Compose · Maven multi-module.
 
+Storefront: React 18 · TypeScript · Vite · React Router · Vitest + Testing Library · nginx.
+
 ## Run it
 
 Requirements: JDK 21 and Docker (sized for Docker Desktop with ~4 GB).
@@ -220,13 +247,21 @@ compose network by service name and never need the host interface. Both workflow
 unchanged; only the host's own access is affected, and it still goes through `localhost`. Before
 putting this anywhere on a network, read [Before deploying on a network](#before-deploying-on-a-network).
 
-## Demo integrations
+## Payments and e-mail
 
-- **Payments.** Configure Stripe test credentials and its webhook secret to exercise the hosted
-  checkout flow. For offline demos, explicitly set `PAYMENT_PROVIDER=simulated`. Simulated references
-  start with `SIM-` and responses include `"simulated": true`. Both modes use fictional orders.
-- **E-mail.** The notification service sends to a local SMTP sink such as MailHog. It uses a
-  synthetic address derived from the customer ID, and `SENT` means the sink accepted the message.
+- **Payments.** Stripe Checkout, in **test mode by default** (`sk_test_` keys only). Live payments
+  are an explicit opt-in: `PAYMENT_STRIPE_LIVE_MODE=true` accepts only `sk_live_` keys, refuses the
+  simulated provider and rejects webhook events from the wrong mode. For offline demos, set
+  `PAYMENT_PROVIDER=simulated`: references start with `SIM-` and responses include
+  `"simulated": true`.
+- **E-mail.** By default the notification service sends to a local SMTP sink (MailHog) at a
+  synthetic address derived from the customer ID. With `NOTIFICATION_RECIPIENT_MODE=account` it
+  mails the customer's registered address, which it reads from auth-service over an internal,
+  token-protected endpoint, through any SMTP provider. The address never comes from an event payload.
+
+See [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) for a free single-server deployment (free cloud server,
+free subdomain and HTTPS, Stripe test mode) and [docs/PRODUCTION.md](docs/PRODUCTION.md) for a
+managed-cloud deployment.
 
 ## Try the flow
 
@@ -432,6 +467,10 @@ lock.
 
 ## Before deploying on a network
 
+For a full public deployment on managed cloud services (HTTPS, managed Postgres/Kafka/Redis, real
+e-mail, live payments), follow [docs/PRODUCTION.md](docs/PRODUCTION.md). This section covers the
+compose stack itself.
+
 The defaults shipped here are DEVELOPMENT defaults. They keep a local stack working with no
 configuration, and they are named so that nobody can mistake them for production values
 (`*_local_dev_only`). Before this stack is reachable from anywhere but this machine:
@@ -481,14 +520,11 @@ circuit breaker. Two suites exist for the regression corners fixed here:
 
 ## Known limitations
 
-- **Payments are for demos.** Stripe runs in test mode, and the simulated provider is available for
-  offline workflows. The examples below the setup section can be run with the simulated provider.
-- **E-mail delivery is demo-only.** Event payloads carry the customer id but never a trustworthy
-  address (an arbitrary "To" address taken from a payload would be a spoofable identity), so every
-  mail goes to the synthetic recipient `<customerId>@NOTIFICATION_RECIPIENT_DOMAIN`
-  (`customers.orders.local` by default) and lands in MailHog. It can be inspected there, but it is
-  not delivered to a real person — wiring real customer addresses is a deliberate future change
-  that needs a verified address source and the privacy controls that go with it.
+- **Live payments need your own Stripe account.** The code supports live mode behind
+  `PAYMENT_STRIPE_LIVE_MODE=true`; the account activation, the live webhook endpoint and the legal
+  pages are yours to set up (see the launch checklist in docs/PRODUCTION.md).
+- **Real e-mail is opt-in.** The default recipient is synthetic and lands in MailHog. Account mode
+  sends to real customers and needs an SMTP provider with a verified sender domain.
 - **E-mail delivery is at-least-once.** The idempotency note and the mail send commit together:
   an SMTP failure rolls the step back and the retry/DLT policy handles it, but if the process dies
   *after* the send and *before* the commit, the redelivery sends the same mail again. Duplicate

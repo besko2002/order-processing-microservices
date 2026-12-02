@@ -9,6 +9,7 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 COPY common-events/pom.xml common-events/
 COPY service-support/pom.xml service-support/
+COPY production-guard/pom.xml production-guard/
 COPY api-gateway/pom.xml api-gateway/
 COPY auth-service/pom.xml auth-service/
 COPY order-service/pom.xml order-service/

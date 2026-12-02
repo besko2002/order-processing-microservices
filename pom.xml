@@ -22,6 +22,7 @@
     <modules>
         <module>common-events</module>
         <module>service-support</module>
+        <module>production-guard</module>
         <module>api-gateway</module>
         <module>auth-service</module>
         <module>order-service</module>
@@ -60,6 +61,11 @@
             <dependency>
                 <groupId>com.example.orders</groupId>
                 <artifactId>service-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.example.orders</groupId>
+                <artifactId>production-guard</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

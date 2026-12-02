@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "gateway.rate-limit.trusted-proxy-hops",
+      "type": "java.lang.Integer",
+      "description": "How many of your proxies sit in front of the gateway; selects the client IP from X-Forwarded-For.",
+      "defaultValue": 0
+    }
+  ]
+}

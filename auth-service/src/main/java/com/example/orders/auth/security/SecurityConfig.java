@@ -42,6 +42,9 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, JwksController.PATH).permitAll()
+                        // Authenticated by the shared service token inside the controller, not by
+                        // a user JWT; never routed by the gateway.
+                        .requestMatchers(HttpMethod.GET, "/internal/users/*/contact").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated())

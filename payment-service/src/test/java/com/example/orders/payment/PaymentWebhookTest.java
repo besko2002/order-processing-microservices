@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.orders.common.events.Topics;
 import com.example.orders.payment.domain.Payment;
 import com.example.orders.payment.domain.PaymentProvider;
 import com.example.orders.payment.domain.PaymentStatus;
@@ -470,6 +469,38 @@ class PaymentWebhookTest extends PaymentIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value("IGNORED"));
         assertThat(payments.count()).isZero();
+    }
+
+    @Test
+    void aLiveModeEventIsRejectedByATestModeDeployment() throws Exception {
+        Map<String, Object> envelope = Map.of(
+                "id", nextEventId(),
+                "type", "balance.available",
+                "livemode", true,
+                "data", Map.of("object", Map.of("object", "balance")));
+        String payload = json(envelope);
+
+        mvc.perform(post(WEBHOOK_PATH).contentType(MediaType.APPLICATION_JSON)
+                        .header("Stripe-Signature", signature(payload, WEBHOOK_SECRET))
+                        .content(payload))
+                .andExpect(status().isBadRequest());
+        assertThat(payments.count()).isZero();
+    }
+
+    @Test
+    void aTestModeEventIsAcceptedByATestModeDeployment() throws Exception {
+        Map<String, Object> envelope = Map.of(
+                "id", nextEventId(),
+                "type", "balance.available",
+                "livemode", false,
+                "data", Map.of("object", Map.of("object", "balance")));
+        String payload = json(envelope);
+
+        mvc.perform(post(WEBHOOK_PATH).contentType(MediaType.APPLICATION_JSON)
+                        .header("Stripe-Signature", signature(payload, WEBHOOK_SECRET))
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("IGNORED"));
     }
 
     // ------------------------------------------------------------------ helpers

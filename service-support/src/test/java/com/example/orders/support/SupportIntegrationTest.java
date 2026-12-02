@@ -23,9 +23,11 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(classes = SupportTestApplication.class)
 public abstract class SupportIntegrationTest {
 
+    @SuppressWarnings("resource") // closed by the Testcontainers JUnit extension / Ryuk
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"));
 
+    @SuppressWarnings("resource") // closed by the Testcontainers JUnit extension / Ryuk
     protected static final KafkaContainer KAFKA =
             new KafkaContainer(DockerImageName.parse("apache/kafka:4.0.2"));
 

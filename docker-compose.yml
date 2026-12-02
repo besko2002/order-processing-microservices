@@ -197,6 +197,8 @@ services:
       AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-admin@orders.local}
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-Admin@LocalDevOnly}
       AUTH_ADMIN_NAME: ${AUTH_ADMIN_NAME:-Platform Admin}
+      # Shared with notification-service for the internal contact lookup; empty = disabled.
+      AUTH_INTERNAL_TOKEN: ${AUTH_INTERNAL_TOKEN:-}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8081:8081"]
     depends_on: { postgres: { condition: service_healthy } }
 
@@ -254,6 +256,8 @@ services:
       # selects the deterministic offline provider; with neither, payments are unavailable (never a
       # fake success). Webhook secret: the whsec_ printed by `stripe listen` (see README).
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
+      # false (default) = Stripe test mode, sk_test_ keys only. true = REAL money, sk_live_ only.
+      PAYMENT_STRIPE_LIVE_MODE: ${PAYMENT_STRIPE_LIVE_MODE:-false}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_CURRENCY: ${STRIPE_CURRENCY:-EUR}
@@ -280,8 +284,16 @@ services:
       NOTIFICATION_FROM: ${NOTIFICATION_FROM:-orders@orders.local}
       NOTIFICATION_RECIPIENT_DOMAIN: ${NOTIFICATION_RECIPIENT_DOMAIN:-customers.orders.local}
       NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-true}
-      MAIL_HOST: mailhog
-      MAIL_PORT: 1025
+      # synthetic (default) = made-up addresses into MailHog; account = real registered addresses.
+      NOTIFICATION_RECIPIENT_MODE: ${NOTIFICATION_RECIPIENT_MODE:-synthetic}
+      NOTIFICATION_AUTH_BASE_URL: http://auth-service:8081
+      AUTH_INTERNAL_TOKEN: ${AUTH_INTERNAL_TOKEN:-}
+      MAIL_HOST: ${MAIL_HOST:-mailhog}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8085:8085"]
     depends_on: { postgres: { condition: service_healthy }, kafka: { condition: service_healthy }, mailhog: { condition: service_healthy }, auth-service: { condition: service_healthy } }
 
@@ -299,6 +311,7 @@ services:
       GATEWAY_CORS_ORIGINS: ${GATEWAY_CORS_ORIGINS:-http://localhost:5179,http://localhost:5173}
       RATE_LIMIT_REPLENISH_RATE: ${RATE_LIMIT_REPLENISH_RATE:-10}
       RATE_LIMIT_BURST_CAPACITY: ${RATE_LIMIT_BURST_CAPACITY:-20}
+      GATEWAY_TRUSTED_PROXY_HOPS: ${GATEWAY_TRUSTED_PROXY_HOPS:-0}
       RATE_LIMIT_REQUESTED_TOKENS: ${RATE_LIMIT_REQUESTED_TOKENS:-1}
       MANAGEMENT_GATEWAY_ENDPOINT_ACCESS: ${MANAGEMENT_GATEWAY_ENDPOINT_ACCESS:-unrestricted}
       # Must be the same issuer auth-service signs with.

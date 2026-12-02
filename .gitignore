@@ -34,6 +34,7 @@ build/
 # --- local config & runtime ---
 .env
 .env.staging
+.env.production
 *.log
 logs/
 secrets/
@@ -42,3 +43,6 @@ secrets/
 
 # local run artifacts
 e2e-logs/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

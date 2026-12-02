@@ -5,7 +5,8 @@ spring:
   application:
     name: payment-service
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${PAYMENT_DB_NAME:payment_db}
+    # POSTGRES_SSL_MODE: prefer (default, local) / require or verify-full for a managed database.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5435}/${PAYMENT_DB_NAME:payment_db}?sslmode=${POSTGRES_SSL_MODE:prefer}
     username: ${PAYMENT_DB_USER:payment_user}
     password: ${PAYMENT_DB_PASSWORD:payment_local_dev_only}
     hikari:
@@ -24,6 +25,15 @@ spring:
     baseline-on-migrate: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    # Managed Kafka (Confluent Cloud, Amazon MSK with SCRAM, Aiven, ...): SASL_SSL plus a mechanism
+    # and JAAS line, e.g. KAFKA_SECURITY_PROTOCOL=SASL_SSL, KAFKA_SASL_MECHANISM=SCRAM-SHA-512,
+    # KAFKA_SASL_JAAS_CONFIG=org.apache.kafka.common.security.scram.ScramLoginModule required
+    # username="..." password="...";  Local development stays PLAINTEXT.
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+    properties:
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: ${KAFKA_SASL_JAAS_CONFIG:}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -80,8 +90,11 @@ payments:
   # UnavailablePaymentGateway answers and every charge fails with a clear reason — a missing key is
   # never a fake success. The simulated provider is never a fallback for Stripe.
   provider: ${PAYMENT_PROVIDER:}
-  # Real Stripe, test mode only. STRIPE_SECRET_KEY must start with sk_test_ — a key that does not is
-  # refused outright (this application is test-mode only; there is no override).
+  # Real Stripe. Test mode by default: STRIPE_SECRET_KEY must start with sk_test_. Setting
+  # PAYMENT_STRIPE_LIVE_MODE=true charges REAL cards: then only an sk_live_ key is accepted, the
+  # simulated provider is refused, and webhook events must be livemode=true. A key that does not
+  # match the mode is refused outright and never sent anywhere.
+  live-mode: ${PAYMENT_STRIPE_LIVE_MODE:false}
   # STRIPE_WEBHOOK_SECRET is the whsec_... of THIS service's webhook endpoint (locally: the secret
   # printed by `stripe listen`); a wrong secret makes every webhook delivery a 400, so payment
   # rows keep waiting for the customer and the saga's timeout compensates them.
@@ -141,3 +154,10 @@ logging:
     # correlation id of the request that started the saga (service-support puts it in the MDC, for an
     # HTTP request through the filter and for a consumed record through the Kafka interceptor).
     correlation: "[${spring.application.name:payment-service},%X{correlationId:-},%X{traceId:-}] "
+
+# PRODUCTION_MODE=true makes the service refuse to start while any local-development default is
+# still in effect (production-guard module; the full list is in docs/PRODUCTION.md).
+app:
+  production-mode: ${PRODUCTION_MODE:false}
+  # Whole stack on one machine, data stores on its private network (docs/DEPLOY-FREE.md).
+  single-host: ${PRODUCTION_SINGLE_HOST:false}

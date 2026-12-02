@@ -10,6 +10,8 @@ import java.util.UUID;
  */
 public class UnknownProductException extends BadRequestException {
 
+    private static final long serialVersionUID = 1L;
+
     private final UUID productId;
 
     /**

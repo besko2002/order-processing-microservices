@@ -1,0 +1,36 @@
+{
+  "properties": [
+    {
+      "name": "orders.saga.timeout",
+      "type": "java.time.Duration",
+      "description": "How long a saga step may wait before the order is compensated."
+    },
+    {
+      "name": "orders.saga.payment-window",
+      "type": "java.time.Duration",
+      "description": "How long a customer at the hosted checkout gets to pay."
+    },
+    {
+      "name": "orders.saga.sweep-interval-ms",
+      "type": "java.lang.Long",
+      "description": "Interval of the saga timeout sweeper in milliseconds.",
+      "defaultValue": 15000
+    },
+    {
+      "name": "orders.saga.timeout-sweeper-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether the saga timeout sweeper runs.",
+      "defaultValue": true
+    },
+    {
+      "name": "orders.saga.refund-retry-interval",
+      "type": "java.time.Duration",
+      "description": "Delay between attempts to request a pending refund again."
+    },
+    {
+      "name": "orders.saga.max-attempts",
+      "type": "java.lang.Integer",
+      "description": "Attempts per saga command before an optimistic-locking conflict is given up on."
+    }
+  ]
+}

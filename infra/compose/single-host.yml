@@ -1,0 +1,134 @@
+# Free single-host production: the whole stack on one machine (e.g. Oracle Cloud Always Free),
+# reachable only through Caddy on ports 80/443 with a free HTTPS certificate. See docs/DEPLOY-FREE.md.
+#
+#   docker compose --env-file .env.production -f docker-compose.yml \
+#     -f infra/compose/single-host.yml --profile app up -d --build --wait
+#
+# Every secret is required (":?" stops compose with a message when one is missing), and every Java
+# service runs with PRODUCTION_MODE=true, so a forgotten setting stops the start instead of going
+# live. Nothing but Caddy publishes a port; PostgreSQL, Kafka, Redis and the services are reachable
+# only on this machine's private Docker network.
+
+x-production: &production
+  PRODUCTION_MODE: "true"
+  PRODUCTION_SINGLE_HOST: "true"
+  MANAGEMENT_HEALTH_SHOW_DETAILS: never
+
+services:
+  # ------------------------------------------------------------------ data stores (private)
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?set ORDER_DB_PASSWORD}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?set INVENTORY_DB_PASSWORD}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?set PAYMENT_DB_PASSWORD}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD}
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    ports: !reset []
+  # The local mail catcher is not part of a deployment (and its image has no ARM build).
+  mailhog:
+    profiles: ["dev-mail"]
+    ports: !reset []
+
+  # ------------------------------------------------------------------ services (private)
+  auth-service:
+    environment:
+      <<: *production
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD}
+      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:?set AUTH_ADMIN_EMAIL}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:?set AUTH_ADMIN_PASSWORD}
+      AUTH_JWT_PRIVATE_KEY: ${AUTH_JWT_PRIVATE_KEY:?set AUTH_JWT_PRIVATE_KEY}
+      AUTH_JWT_PUBLIC_KEY: ${AUTH_JWT_PUBLIC_KEY:?set AUTH_JWT_PUBLIC_KEY}
+    ports: !reset []
+  inventory-service:
+    environment:
+      <<: *production
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?set INVENTORY_DB_PASSWORD}
+    ports: !reset []
+  order-service:
+    environment:
+      <<: *production
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?set ORDER_DB_PASSWORD}
+    ports: !reset []
+  payment-service:
+    environment:
+      <<: *production
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?set PAYMENT_DB_PASSWORD}
+      STOREFRONT_BASE_URL: https://${SITE_ADDRESS:?set SITE_ADDRESS}
+    ports: !reset []
+  notification-service:
+    environment:
+      <<: *production
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD}
+      # Real e-mail by default (any SMTP provider, e.g. Brevo's free plan); set
+      # NOTIFICATION_EMAIL_ENABLED=false in .env.production to run without e-mail.
+      NOTIFICATION_RECIPIENT_MODE: account
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+    ports: !reset []
+    depends_on: !override
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+  api-gateway:
+    environment:
+      <<: *production
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      GATEWAY_CORS_ORIGINS: https://${SITE_ADDRESS:?set SITE_ADDRESS}
+      # Caddy + storefront nginx.
+      GATEWAY_TRUSTED_PROXY_HOPS: "2"
+      MANAGEMENT_GATEWAY_ENDPOINT_ACCESS: none
+    ports: !reset []
+
+  # ------------------------------------------------------------------ public edge
+  storefront:
+    profiles: ["app"]
+    build:
+      context: ./storefront
+      args:
+        VITE_PAYMENTS_LIVE: ${VITE_PAYMENTS_LIVE:-false}
+    image: order-processing/storefront:local
+    container_name: op-storefront
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      GATEWAY_URL: http://api-gateway:8080
+    depends_on: { api-gateway: { condition: service_healthy } }
+
+  caddy:
+    profiles: ["app"]
+    image: caddy:2.8.4
+    container_name: op-caddy
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [storefront]
+
+  # ------------------------------------------------------------------ observability (private)
+  jaeger:
+    ports: !reset []
+  prometheus:
+    ports: !reset []
+  grafana:
+    ports: !reset []
+
+volumes:
+  caddy-data:
+  caddy-config:

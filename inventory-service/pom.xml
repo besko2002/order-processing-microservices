@@ -15,6 +15,17 @@
     <description>Products, stock and reserve/release of stock</description>
 
     <dependencies>
+        <!-- Generates configuration metadata so IDEs know every custom application.yml property. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- Refuses to start with PRODUCTION_MODE=true while a local-development default is in effect. -->
+        <dependency>
+            <groupId>com.example.orders</groupId>
+            <artifactId>production-guard</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

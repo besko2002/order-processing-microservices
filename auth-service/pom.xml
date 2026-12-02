@@ -15,6 +15,17 @@
     <description>Registration, login and RS256 JWT issuing</description>
 
     <dependencies>
+        <!-- Generates configuration metadata so IDEs know every custom application.yml property. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- Refuses to start with PRODUCTION_MODE=true while a local-development default is in effect. -->
+        <dependency>
+            <groupId>com.example.orders</groupId>
+            <artifactId>production-guard</artifactId>
+        </dependency>
         <!-- OpenAPI docs + Swagger UI at /swagger-ui.html -->
         <dependency>
             <groupId>org.springdoc</groupId>

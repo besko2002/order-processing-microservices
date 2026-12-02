@@ -1,6 +1,5 @@
 package com.example.orders.payment.gateway;
 
-import java.math.BigDecimal;
 
 /**
  * The port payment-service talks to in order to move money.

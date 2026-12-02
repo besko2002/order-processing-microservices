@@ -11,6 +11,19 @@
 
 set -eu
 
+# Production (a managed database, run by hand — see docs/PRODUCTION.md): with
+# BOOTSTRAP_REQUIRE_PASSWORDS=true a missing password stops the script instead of silently
+# creating a user with the well-known local-development password.
+if [ "${BOOTSTRAP_REQUIRE_PASSWORDS:-false}" = "true" ]; then
+  for var in AUTH_DB_PASSWORD ORDER_DB_PASSWORD INVENTORY_DB_PASSWORD PAYMENT_DB_PASSWORD NOTIFICATION_DB_PASSWORD; do
+    eval "value=\${$var:-}"
+    if [ -z "$value" ]; then
+      echo "01-create-databases.sh: $var is not set (BOOTSTRAP_REQUIRE_PASSWORDS=true)" >&2
+      exit 1
+    fi
+  done
+fi
+
 psql -v ON_ERROR_STOP=1 \
   --username "${POSTGRES_USER:-postgres}" \
   --dbname "${POSTGRES_DB:-postgres}" \

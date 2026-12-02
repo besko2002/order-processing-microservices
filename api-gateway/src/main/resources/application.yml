@@ -12,6 +12,9 @@ spring:
       # 127.0.0.1 only. Set REDIS_PASSWORD before putting it on a network - docker-compose.yml
       # then starts the server with --requirepass and the gateway authenticates with it.
       password: ${REDIS_PASSWORD:}
+      # Managed Redis (ElastiCache, Memorystore, Upstash, ...) usually needs TLS: REDIS_SSL=true.
+      ssl:
+        enabled: ${REDIS_SSL:false}
       # Deliberately short: the rate limiter fails open, so a dead Redis must cost every
       # request a few hundred milliseconds at most, not the Lettuce default of 10s.
       timeout: ${REDIS_TIMEOUT:500ms}
@@ -52,6 +55,12 @@ spring:
                 - Path=/api/notifications/**
 
 gateway:
+  rate-limit:
+    # How many of YOUR proxies sit in front of the gateway (cloud load balancer = 1, load balancer
+    # plus the storefront nginx = 2). 0 keys anonymous traffic on the socket peer, which is right
+    # only when nothing is in front; behind a proxy it would put every visitor in one bucket.
+    # Never set it higher than the real chain: the extra hop would be a client-written entry.
+    trusted-proxy-hops: ${GATEWAY_TRUSTED_PROXY_HOPS:0}
   security:
     # Public keys of auth-service; fetched lazily and cached, so start order does not matter.
     jwks-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
@@ -94,3 +103,10 @@ logging:
     root: ${LOG_LEVEL_ROOT:INFO}
     com.example.orders: ${LOG_LEVEL_APP:INFO}
     org.springframework.cloud.gateway: ${LOG_LEVEL_GATEWAY:INFO}
+
+# PRODUCTION_MODE=true makes the service refuse to start while any local-development default is
+# still in effect (production-guard module; the full list is in docs/PRODUCTION.md).
+app:
+  production-mode: ${PRODUCTION_MODE:false}
+  # Whole stack on one machine, data stores on its private network (docs/DEPLOY-FREE.md).
+  single-host: ${PRODUCTION_SINGLE_HOST:false}

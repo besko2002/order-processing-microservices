@@ -160,7 +160,7 @@ class StockReservationPrimitiveGuardsTest extends InventoryIntegrationTest {
             // Both calls are now parked behind the held product row (and, once the per-order lock
             // exists, one of them behind the other's advisory lock).
             awaitBlockedBackends(2);
-            blocker.close();
+            blocker.release();
             commit.get(60, TimeUnit.SECONDS);
             release.get(60, TimeUnit.SECONDS);
         }
@@ -198,7 +198,7 @@ class StockReservationPrimitiveGuardsTest extends InventoryIntegrationTest {
             // records the intent); with one it queues behind the reserve. Both are legitimate
             // states to stop waiting in — what must hold afterwards is the same.
             awaitUntil(() -> release.isDone() || blockedBackends() >= 2);
-            blocker.close();
+            blocker.release();
             reserve.get(60, TimeUnit.SECONDS);
             release.get(60, TimeUnit.SECONDS);
         }
@@ -336,8 +336,8 @@ class StockReservationPrimitiveGuardsTest extends InventoryIntegrationTest {
             }
         }
 
-        @Override
-        public void close() throws SQLException {
+        /** Lets the parked transactions through mid-test; the try block's close() is then a no-op. */
+        void release() throws SQLException {
             if (open) {
                 open = false;
                 try {
@@ -347,6 +347,11 @@ class StockReservationPrimitiveGuardsTest extends InventoryIntegrationTest {
                     connection.close();
                 }
             }
+        }
+
+        @Override
+        public void close() throws SQLException {
+            release();
         }
     }
 }

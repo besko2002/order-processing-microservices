@@ -6,6 +6,7 @@ import com.example.orders.common.events.OrderRejected;
 import com.example.orders.notification.domain.Notification;
 import com.example.orders.notification.domain.NotificationRepository;
 import com.example.orders.support.idempotency.ProcessedEvents;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,11 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Turns final order events into customer emails — <b>demo delivery</b>: the recipient is the
- * synthetic {@code <customerId>@<recipientDomain>} produced from the event's customer id (see
- * {@link NotificationProperties} for why no event payload is ever trusted with a recipient), and
- * the mail lands in MailHog, not in a real person's inbox. This is not a production email
- * integration and is not presented as one.
+ * Turns final order events into customer emails. The recipient never comes from the event
+ * payload (see {@link NotificationProperties}): in the default synthetic mode it is the made-up
+ * {@code <customerId>@<recipientDomain>}, which lands in MailHog; in account mode it is the
+ * customer's registered address, read from auth-service.
  *
  * <p>Idempotency, honestly bounded: the event id is recorded in {@code processed_events} in the same
  * transaction as the notification row, and the mail is sent inside that transaction, so an SMTP
@@ -34,19 +34,25 @@ public class NotificationService {
 
     static final String CONSUMER = "notification-order-events";
 
+    /** Stored as the recipient when the customer's account no longer exists. */
+    static final String NO_ACCOUNT = "(no account)";
+
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository repository;
     private final ProcessedEvents processedEvents;
     private final JavaMailSender mailSender;
     private final NotificationProperties properties;
+    private final CustomerContactClient contacts;
 
     public NotificationService(NotificationRepository repository, ProcessedEvents processedEvents,
-                               JavaMailSender mailSender, NotificationProperties properties) {
+                               JavaMailSender mailSender, NotificationProperties properties,
+                               CustomerContactClient contacts) {
         this.repository = repository;
         this.processedEvents = processedEvents;
         this.mailSender = mailSender;
         this.properties = properties;
+        this.contacts = contacts;
     }
 
     @Transactional
@@ -78,9 +84,18 @@ public class NotificationService {
             log.debug("Event {} already handled, no second notification", eventId);
             return;
         }
-        String recipient = customerId + "@" + properties.recipientDomain();
+        // Account mode asks auth-service; a failure there throws, the transaction (including the
+        // processed-event mark) rolls back, and the listener retries rather than guess an address.
+        Optional<String> address = properties.recipientMode() == NotificationProperties.RecipientMode.ACCOUNT
+                ? contacts.emailOf(customerId)
+                : Optional.of(customerId + "@" + properties.recipientDomain());
+        String recipient = address.orElse(NO_ACCOUNT);
         Notification.Status status = Notification.Status.SKIPPED;
-        if (properties.emailEnabled()) {
+        if (address.isEmpty()) {
+            log.warn("Customer {} has no account any more; {} notification for order {} not sent",
+                    customerId, type, orderId);
+        }
+        else if (properties.emailEnabled()) {
             SimpleMailMessage mail = new SimpleMailMessage();
             mail.setFrom(properties.from());
             mail.setTo(recipient);

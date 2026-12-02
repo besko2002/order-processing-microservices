@@ -79,6 +79,18 @@ docker compose -f docker-compose.yml -f infra/compose/runtime-memory-preservatio
 The trial file is retained as an INACTIVE experiment for a separately approved future trial; it
 must not be included in any composition unless explicitly approved again.
 
+### single-host.yml — free public deployment
+
+The whole stack on one server behind Caddy (automatic Let's Encrypt HTTPS), with only ports 80/443
+published and every Java service in `PRODUCTION_MODE`. Secrets come from `.env.production`, created
+by `generate-production-env.sh`. Step-by-step guide: [docs/DEPLOY-FREE.md](../../docs/DEPLOY-FREE.md).
+
+```sh
+sh infra/compose/generate-production-env.sh myshop.duckdns.org you@example.com
+docker compose --env-file .env.production -f docker-compose.yml \
+  -f infra/compose/single-host.yml --profile app up -d --build --wait
+```
+
 ### Gateway-only test staging
 
 Run this from the project root on a separate host or Docker context. Use a fresh

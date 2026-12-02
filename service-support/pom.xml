@@ -19,6 +19,12 @@
          NOT depend on this module - spring-boot-starter-web would break its WebFlux stack. -->
 
     <dependencies>
+        <!-- Generates configuration metadata so IDEs know every custom application.yml property. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-core</artifactId>

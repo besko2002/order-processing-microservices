@@ -15,15 +15,12 @@ import com.example.orders.order.domain.RefundStatus;
 import com.example.orders.support.correlation.CorrelationId;
 import com.example.orders.support.idempotency.ProcessedEventRepository;
 import com.example.orders.support.outbox.OutboxEvent;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -181,17 +178,6 @@ class OrderSagaLateInventoryTest extends OrderIntegrationTest {
         awaitUntil(Duration.ofSeconds(45), () -> orders.findById(orderId)
                 .map(found -> found.getStatus() == expected)
                 .orElse(false));
-    }
-
-    private OutboxEvent awaitOutbox(UUID orderId, String eventType) {
-        awaitUntil(Duration.ofSeconds(45), () -> findOutbox(orderId, eventType).isPresent());
-        return findOutbox(orderId, eventType).orElseThrow();
-    }
-
-    private Optional<OutboxEvent> findOutbox(UUID orderId, String eventType) {
-        return outbox.findByAggregateIdOrderByCreatedAtAsc(orderId).stream()
-                .filter(row -> eventType.equals(row.getEventType()))
-                .findFirst();
     }
 
     private long countOutbox(UUID orderId, String eventType) {

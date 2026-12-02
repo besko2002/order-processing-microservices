@@ -1,10 +1,14 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useMemo, useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiException } from '../api/client';
 import * as ordersApi from '../api/ordersApi';
 import { beginAttempt, loadAttempt, saveAttempt } from '../lib/idempotency';
-import { cartValue, orderFixture } from '../test/factories';
+import { AuthContext } from '../state/auth';
+import { CartContext, type CartLine } from '../state/cart';
+import { authValue, cartValue, orderFixture } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { browser } from '../utils/url';
 import { CheckoutPage } from './CheckoutPage';
@@ -160,6 +164,30 @@ describe('CheckoutPage', () => {
     expect(loadAttempt()).toBeNull();
   });
 
+  it('keeps showing the confirmation after the cart it just paid for is cleared', async () => {
+    // An instantly confirmed order (the simulated provider) clears the cart while the page is
+    // still mounted; the emptied cart must not replace the confirmation with "nothing to check out".
+    createOrder.mockResolvedValue(orderFixture({ status: 'CONFIRMED' }));
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={authValue()}>
+          <StatefulCart initial={[TWO_LAMPS]}>
+            <CheckoutPage />
+          </StatefulCart>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Order confirmed')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByText('Order confirmed')).toBeInTheDocument();
+    expect(screen.queryByText('There is nothing to check out.')).not.toBeInTheDocument();
+    expect(createOrder).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a recoverable timeout instead of inventing a result', async () => {
     vi.useFakeTimers();
     try {
@@ -188,4 +216,19 @@ describe('CheckoutPage', () => {
 function renderCheckoutWith(arrange: () => void) {
   arrange();
   return renderCheckout();
+}
+
+/** A cart whose clearCart really empties it, like the real provider. */
+function StatefulCart({ initial, children }: { initial: CartLine[]; children: React.ReactNode }) {
+  const [lines, setLines] = useState<CartLine[]>(initial);
+  const value = useMemo(
+    () =>
+      cartValue({
+        lines,
+        totalQuantity: lines.reduce((sum, line) => sum + line.quantity, 0),
+        clearCart: () => setLines([]),
+      }),
+    [lines],
+  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

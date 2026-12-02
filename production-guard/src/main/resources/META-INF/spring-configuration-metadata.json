@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "app.production-mode",
+      "type": "java.lang.Boolean",
+      "description": "Refuse to start while any local-development default is still in effect (PRODUCTION_MODE).",
+      "defaultValue": false
+    },
+    {
+      "name": "app.single-host",
+      "type": "java.lang.Boolean",
+      "description": "Whole stack on one machine with data stores on its private network: transport encryption to PostgreSQL, Kafka and Redis is not required (PRODUCTION_SINGLE_HOST).",
+      "defaultValue": false
+    }
+  ]
+}

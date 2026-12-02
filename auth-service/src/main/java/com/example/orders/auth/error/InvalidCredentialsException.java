@@ -6,6 +6,8 @@ package com.example.orders.auth.error;
  */
 public class InvalidCredentialsException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     /** The single message returned for every failed login. */
     public static final String MESSAGE = "Invalid email or password";
 

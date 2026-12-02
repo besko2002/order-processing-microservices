@@ -53,6 +53,7 @@ import org.testcontainers.utility.DockerImageName;
 @Testcontainers
 class AuthApiIntegrationTest {
 
+    @SuppressWarnings("resource") // closed by the Testcontainers JUnit extension / Ryuk
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES =

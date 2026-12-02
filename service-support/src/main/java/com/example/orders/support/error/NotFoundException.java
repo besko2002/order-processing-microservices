@@ -3,6 +3,8 @@ package com.example.orders.support.error;
 /** The addressed resource does not exist: rendered as {@code 404}. */
 public class NotFoundException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * @param message safe-to-expose detail, e.g. {@code "Product 7f0... does not exist"}
      */

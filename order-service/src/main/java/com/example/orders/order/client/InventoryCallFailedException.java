@@ -10,6 +10,8 @@ package com.example.orders.order.client;
  */
 public class InventoryCallFailedException extends InventoryUnavailableException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * @param message safe-to-expose detail
      */
