@@ -43,6 +43,8 @@ for free see [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md).
 
 ## Architecture
 
+See [architecture notes](docs/architecture.md) for service boundaries and consistency decisions.
+
 This project exercises independent service deployment and asynchronous failure recovery. A small
 order application owned by one team can start with a modular monolith and split services when a
 specific scaling, deployment, or ownership requirement makes that worthwhile.
@@ -255,8 +257,8 @@ putting this anywhere on a network, read [Before deploying on a network](#before
 
 ## Payments and e-mail
 
-- **Payments.** Stripe Checkout, in **test mode by default** (`sk_test_` keys only). Live payments
-  are an explicit opt-in: `PAYMENT_STRIPE_LIVE_MODE=true` accepts only `sk_live_` keys, refuses the
+- **Payments.** Stripe Checkout, in **test mode by default** (`sk_test_...` keys only). Live payments
+  are an explicit opt-in: `PAYMENT_STRIPE_LIVE_MODE=true` accepts only `sk_live_...` keys, refuses the
   simulated provider and rejects webhook events from the wrong mode. For offline demos, set
   `PAYMENT_PROVIDER=simulated`: references start with `SIM-` and responses include
   `"simulated": true`.
