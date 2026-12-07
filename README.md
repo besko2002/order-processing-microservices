@@ -18,9 +18,15 @@ Kafka (Testcontainers) and **98 frontend tests**, all run in CI.
 |---|---|---|
 | ![Catalog](docs/screenshots/storefront-catalog.png) | ![Cart](docs/screenshots/storefront-cart.png) | ![Order](docs/screenshots/storefront-order-confirmed.png) |
 
+**Explore:** [Quick start](#quick-start) · [Architecture](#architecture) ·
+[Reliability patterns](#reliability-patterns) · [API overview](#api-overview-through-the-gateway) ·
+[Tests](#tests)
+
 ## Quick start
 
-Requirements: Docker, Node.js 22 (and JDK 21 only to run the tests).
+Requirements: Docker with Docker Compose, Node.js 22 (and JDK 21 to run the backend tests).
+Run the commands below from the repository root. The simulated payment provider lets you try
+checkout without Stripe credentials.
 
 ```bash
 # 1. All services, Postgres, Kafka and Redis (demo products included; payments simulated)
